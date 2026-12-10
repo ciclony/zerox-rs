@@ -64,6 +64,14 @@ pub fn find_asar(ctx: &Ctx) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
+/// Âncora do limite de instruções do DSH.
+///
+/// **Hipótese, não medição.** O repositório original não patcheia o `app.asar`
+/// (usa o plugin `dsh-prompt-inject`), então este texto não foi confirmado
+/// contra nenhum pacote real. Antes de confiar nele, rode
+/// `zerox patch scan --asar <caminho> --needle maxBytes` e compare com o que
+/// aparecer. Se não bater, o patch é recusado (a âncora não é encontrada) e o
+/// resto do alvo continua funcionando.
 fn asar_spec() -> PatchSpec {
     PatchSpec::new(
         "dsh-instructions-budget",

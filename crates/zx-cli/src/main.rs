@@ -110,6 +110,23 @@ enum PatchCommand {
     Apply(PatchOpts),
     /// Reverte um patch aplicado.
     Revert(PatchOpts),
+    /// Procura texto dentro do asar e mostra o contexto (não escreve nada).
+    Scan(ScanOpts),
+}
+
+#[derive(Args)]
+struct ScanOpts {
+    /// Caminho do `app.asar`.
+    #[arg(long)]
+    asar: PathBuf,
+    /// Texto procurado (ex.: `maxBytes`).
+    #[arg(long)]
+    needle: String,
+    /// Caracteres de contexto em cada trecho.
+    #[arg(long, default_value_t = 60)]
+    context: usize,
+    #[arg(long)]
+    json: bool,
 }
 
 #[derive(Args)]
@@ -525,6 +542,7 @@ fn cmd_patch(env: &Env, args: PatchArgs) -> Result<ExitCode, Box<dyn std::error:
     let (opts, revert) = match args.command {
         PatchCommand::Apply(opts) => (opts, false),
         PatchCommand::Revert(opts) => (opts, true),
+        PatchCommand::Scan(opts) => return cmd_patch_scan(opts),
     };
     let mut anchors = vec![Anchor::new(opts.old, opts.new)];
     if revert {
@@ -558,6 +576,47 @@ fn cmd_patch(env: &Env, args: PatchArgs) -> Result<ExitCode, Box<dyn std::error:
     };
     println!("{:#?}", applied.outcome);
     println!("journal: {}", applied.journal_id);
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_patch_scan(opts: ScanOpts) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let bytes = std::fs::read(&opts.asar)?;
+    let asar = Asar::parse(bytes)?;
+    let hits = asar.scan(&opts.needle, opts.context)?;
+
+    if opts.json {
+        println!("{}", serde_json::to_string_pretty(&hits)?);
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    println!(
+        "{} — {} ocorrência(s) de {:?} em {} arquivo(s)",
+        opts.asar.display(),
+        hits.iter().map(|h| h.count).sum::<usize>(),
+        opts.needle,
+        hits.len()
+    );
+    for hit in &hits {
+        println!("\n  {}  ({}×)", hit.file, hit.count);
+        for snippet in &hit.snippets {
+            println!("    {snippet}");
+        }
+    }
+
+    // Âncoras embutidas: o relatório só vale se a string existir no pacote.
+    const BUILTIN: &[(&str, &str)] = &[
+        ("DSH maxBytes (antes)", "maxBytes: 65536"),
+        ("DSH maxBytes (depois)", "maxBytes: 99999"),
+    ];
+    for (label, anchor) in BUILTIN {
+        let found = asar.find_files_containing(anchor.as_bytes())?;
+        if found.is_empty() {
+            println!("\n  {label}: {anchor:?} — AUSENTE");
+        } else {
+            println!("\n  {label}: {anchor:?} — presente em {}", found.join(", "));
+        }
+    }
+    println!("\nnada foi escrito; use `patch apply` para alterar.");
     Ok(ExitCode::SUCCESS)
 }
 

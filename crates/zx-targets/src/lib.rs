@@ -11,6 +11,9 @@ mod markdown;
 mod workbuddy;
 mod zcode;
 
+#[cfg(test)]
+mod dsh_tests;
+
 pub use cursor::CursorTarget;
 pub use doubao::DoubaoTarget;
 pub use dsh::DshTarget;

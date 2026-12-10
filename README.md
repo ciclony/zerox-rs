@@ -22,7 +22,7 @@ de status abaixo diz exatamente o que já funciona e o que falta.
 | OpenCode | Sim | Sim | Sim | Bloco em `AGENTS.md` + skills |
 | Cursor | Sim | Sim | Sim | Regra em `~/.cursor/rules/zero-x.mdc` |
 | ZCode | Sim | Sim | Sim | Bloco em `AGENTS.md` + skills + patch do system prompt em `zcode.cjs` + memória global (`memoryEnabled`) |
-| DSH | Sim | Sim | Sim | Bloco em `AGENTS.md` + skills + `prompt-inject.md`/template + patch `maxBytes` no `app.asar` |
+| DSH | Sim | Sim | Sim | Bloco em `AGENTS.md` + skills + `prompt-inject.md`/template + patch `maxBytes` no `app.asar` (âncora a confirmar com `patch scan`) |
 | WorkBuddy intl/CN | Sim | Sim | Sim | `MEMORY.md` + skills; memória de conta (`<uid>_memory.md`) ainda não |
 | Doubao | Sim | Sim¹ | Sim | Memória em nuvem via CDP (porta 9222), backup local e limite de 12k |
 
@@ -93,7 +93,23 @@ zerox repair --apply
 
 O caminho normal é `zerox install dsh`, que localiza o `app.asar`, encontra o
 arquivo interno pela âncora textual e aplica o patch com backup. A CLI também
-expõe o motor cru:
+expõe o motor cru.
+
+**Antes de patchar, confira a âncora.** A âncora do DSH (`maxBytes: 65536`) é
+uma hipótese: o pacote muda entre versões e o repositório original não patcheia
+o `app.asar` — ele usa o plugin `dsh-prompt-inject`. O comando abaixo mostra o
+que realmente existe no seu pacote, sem escrever nada:
+
+```powershell
+zerox patch scan --asar "$env:LOCALAPPDATA\Programs\dsh\resources\app.asar" `
+  --needle "maxBytes"
+```
+
+Se as linhas `DSH maxBytes (antes)` vierem como `AUSENTE`, o patch embutido não
+se aplica à sua versão: ajuste `ASAR_OLD`/`ASAR_NEW` em
+`crates/zx-targets/src/dsh.rs` para o texto que o `scan` mostrou (os dois lados
+precisam ter o mesmo tamanho em bytes). O restante do alvo (bloco em
+`AGENTS.md`, `prompt-inject.md` e o template JSON) não depende disso.
 
 ```powershell
 # Só valida o asar e mostra o hash atual
@@ -195,11 +211,12 @@ Cobrem:
 - `SafeFs` (atomicidade, backup/rollback, traversal, cópia aditiva);
 - `app.asar` sintético (parse, integridade, patch, reversão, recusa de
   tamanho diferente, descoberta do arquivo interno pela âncora);
+- `patch scan` (contagem por arquivo, contexto, conteúdo não-UTF-8, busca vazia);
 - ZCode: patch do `u9o`/`s9o`/`beforeDefault`, memória global e `memoryEnabled`,
   reinstalação idempotente e restauração byte-a-byte;
-- DSH: patch `maxBytes` no `app.asar`, `prompt-inject.md` + template JSON sem
-  destruir `sessions`/`defaultTemplate` do usuário, reinstalação idempotente e
-  reversão byte-a-byte;
+- DSH: ciclo completo com asar sintético — patch de `maxBytes`, hash do header
+  recalculado, `prompt-inject.md` + template JSON, `verify` e reversão
+  byte-a-byte — mais o caso de âncora ausente (pacote de outra versão);
 - CDP (seleção da aba de chat, chunked HTTP, escape do conteúdo no JS);
 - instalação real em HOME falso: instalar → verificar → reinstalar sem mudar
   bytes → desinstalar → bytes originais.

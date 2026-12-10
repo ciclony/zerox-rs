@@ -103,6 +103,15 @@ impl PatchSpec {
     }
 }
 
+/// Trecho encontrado por `Asar::scan`, com o arquivo interno e a contagem.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScanHit {
+    pub file: String,
+    pub count: usize,
+    /// Até três trechos ao redor das ocorrências, para leitura humana.
+    pub snippets: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PatchOutcome {
     Applied {
@@ -209,17 +218,16 @@ impl Asar {
         Ok(&self.bytes[start..end])
     }
 
-    /// Caminhos internos cujo conteúdo contém `needle`.
+    /// Visita cada arquivo com conteúdo dentro do asar.
     ///
-    /// Usado pelos patches automáticos (ex.: DSH), em que o nome do arquivo
-    /// muda entre versões mas a âncora textual permanece.
-    pub fn find_files_containing(&self, needle: &[u8]) -> Result<Vec<String>> {
+    /// Diretórios e entradas `unpacked` (que vivem em `app.asar.unpacked/`)
+    /// são ignorados: não há bytes no arquivo para ler ou alterar.
+    fn walk_files(&self, visit: &mut dyn FnMut(&str, &[u8]) -> Result<()>) -> Result<()> {
         fn walk(
             asar: &Asar,
             node: &Value,
             prefix: &str,
-            needle: &[u8],
-            hits: &mut Vec<String>,
+            visit: &mut dyn FnMut(&str, &[u8]) -> Result<()>,
         ) -> Result<()> {
             if let Some(files) = node.get("files").and_then(Value::as_object) {
                 for (name, child) in files {
@@ -228,7 +236,7 @@ impl Asar {
                     } else {
                         format!("{prefix}/{name}")
                     };
-                    walk(asar, child, &path, needle, hits)?;
+                    walk(asar, child, &path, visit)?;
                 }
                 return Ok(());
             }
@@ -239,15 +247,73 @@ impl Asar {
             if unpacked || node.get("offset").is_none() || node.get("size").is_none() {
                 return Ok(());
             }
-            if find_bytes(asar.read_file(prefix)?, needle).is_some() {
-                hits.push(prefix.to_string());
-            }
-            Ok(())
+            visit(prefix, asar.read_file(prefix)?)
         }
 
+        walk(self, &self.header, "", visit)
+    }
+
+    /// Caminhos internos cujo conteúdo contém `needle`.
+    ///
+    /// Usado pelos patches automáticos (ex.: DSH), em que o nome do arquivo
+    /// muda entre versões mas a âncora textual permanece.
+    pub fn find_files_containing(&self, needle: &[u8]) -> Result<Vec<String>> {
         let mut hits = Vec::new();
-        walk(self, &self.header, "", needle, &mut hits)?;
+        self.walk_files(&mut |path, bytes| {
+            if find_bytes(bytes, needle).is_some() {
+                hits.push(path.to_string());
+            }
+            Ok(())
+        })?;
         hits.sort();
+        Ok(hits)
+    }
+
+    /// Procura `needle` em todos os arquivos e devolve trechos de contexto.
+    ///
+    /// Existe para conferir uma âncora contra o pacote real antes de patchear:
+    /// uma âncora assumida que não aparece aqui é uma âncora errada.
+    pub fn scan(&self, needle: &str, context: usize) -> Result<Vec<ScanHit>> {
+        if needle.is_empty() {
+            return Err(PatchError::InvalidAsar("busca vazia".into()));
+        }
+        let needle_bytes = needle.as_bytes();
+        let mut hits = Vec::new();
+
+        self.walk_files(&mut |path, bytes| {
+            let mut count = 0usize;
+            let mut snippets = Vec::new();
+            let mut cursor = 0usize;
+            while cursor + needle_bytes.len() <= bytes.len() {
+                let Some(rel) = find_bytes(&bytes[cursor..], needle_bytes) else {
+                    break;
+                };
+                let at = cursor + rel;
+                count += 1;
+                if snippets.len() < 3 {
+                    let start = at.saturating_sub(context);
+                    let end = (at + needle_bytes.len() + context).min(bytes.len());
+                    // `from_utf8_lossy` evita panic em fronteira de caractere;
+                    // o trecho é só para leitura humana, não para reescrever.
+                    let text =
+                        String::from_utf8_lossy(&bytes[start..end]).replace(['\n', '\r'], " ");
+                    let ellipsis_start = if start > 0 { "…" } else { "" };
+                    let ellipsis_end = if end < bytes.len() { "…" } else { "" };
+                    snippets.push(format!("{ellipsis_start}{text}{ellipsis_end}"));
+                }
+                cursor = at + needle_bytes.len();
+            }
+            if count > 0 {
+                hits.push(ScanHit {
+                    file: path.to_string(),
+                    count,
+                    snippets,
+                });
+            }
+            Ok(())
+        })?;
+
+        hits.sort_by(|a, b| a.file.cmp(&b.file));
         Ok(hits)
     }
 
@@ -657,5 +723,41 @@ mod tests {
         );
         reparsed.verify("dist/agent.js").unwrap();
         assert_eq!(reparsed.read_file("main.js").unwrap(), b"no anchor here");
+    }
+
+    #[test]
+    fn scan_reports_files_counts_and_context() {
+        let bytes = build_asar_multi(&[
+            ("main.js", b"const x = 1;"),
+            (
+                "dist/agent.js",
+                b"const a = { maxBytes: 65536 };\nconst b = { maxBytes: 99999 };",
+            ),
+        ]);
+        let asar = Asar::parse(bytes).unwrap();
+        let hits = asar.scan("maxBytes", 20).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].file, "dist/agent.js");
+        assert_eq!(hits[0].count, 2);
+        assert!(hits[0].snippets[0].contains("maxBytes: 65536"));
+        assert!(hits[0].snippets[1].contains("maxBytes: 99999"));
+        assert!(asar.scan("inexistente", 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn scan_survives_non_utf8_content() {
+        let bytes = build_asar_multi(&[("bin.dat", &[0xff, 0xfe, b'a', b'b', 0x80, 0x81])]);
+        let asar = Asar::parse(bytes).unwrap();
+        let hits = asar.scan("ab", 4).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].count, 1);
+        assert!(hits[0].snippets[0].contains("ab"));
+    }
+
+    #[test]
+    fn scan_rejects_empty_needle() {
+        let bytes = build_asar_multi(&[("a.js", b"x")]);
+        let asar = Asar::parse(bytes).unwrap();
+        assert!(matches!(asar.scan("", 4), Err(PatchError::InvalidAsar(_))));
     }
 }

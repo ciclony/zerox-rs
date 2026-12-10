@@ -285,8 +285,11 @@ fn zcode_patches_system_prompt_memory_and_restores() {
     assert_eq!(fs::read_to_string(&cjs).unwrap(), ZCODE_SAMPLE);
     assert!(!memory.exists());
     // O índice pode continuar existindo vazio: nunca apagamos arquivo do usuário.
-    let index = fs::read_to_string(ctx.zcode_home().join("cli/memories/global/memory/MEMORY.md"))
-        .unwrap_or_default();
+    let index = fs::read_to_string(
+        ctx.zcode_home()
+            .join("cli/memories/global/memory/MEMORY.md"),
+    )
+    .unwrap_or_default();
     assert!(!index.contains("seagull-agents"));
     assert!(!target.verify(&ctx).found);
 }
