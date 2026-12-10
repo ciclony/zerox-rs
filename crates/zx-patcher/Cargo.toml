@@ -1,0 +1,14 @@
+[package]
+name = "zx-patcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+zx-core.workspace = true
+zx-fs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+hex.workspace = true

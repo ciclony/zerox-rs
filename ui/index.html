@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZERO-X</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="titlebar" data-tauri-drag-region>
+        <div class="tb-brand" data-tauri-drag-region>
+          <span class="tb-dot"></span>
+          <span class="tb-name">ZERO-X</span>
+          <span class="tb-tag">prompt studio</span>
+        </div>
+        <div class="tb-spacer" data-tauri-drag-region></div>
+        <button class="icon-btn" id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="console-toggle" title="Console" aria-label="Console">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="m7 9 3 3-3 3M13 15h4" />
+          </svg>
+        </button>
+        <div class="win-controls">
+          <button class="win-btn" data-win="min" title="Minimizar" aria-label="Minimizar">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14" /></svg>
+          </button>
+          <button class="win-btn" data-win="max" title="Maximizar" aria-label="Maximizar">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+          </button>
+          <button class="win-btn danger" data-win="close" title="Fechar" aria-label="Fechar">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="shell">
+        <aside class="sidebar">
+          <div class="brand">
+            <div class="mark">Z</div>
+            <div class="brand-text">
+              <strong>ZERO-X</strong>
+              <span>prompt engineering</span>
+            </div>
+          </div>
+
+          <nav class="nav">
+            <button class="nav-btn active" data-page="targets">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+              <span>Alvos</span><em id="nav-count">0</em>
+            </button>
+            <button class="nav-btn" data-page="memory">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+              <span>Memória</span>
+            </button>
+            <button class="nav-btn" data-page="skills">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.4 5.2L20 9l-4 4.2.8 5.8L12 16.6 7.2 19 8 13.2 4 9l5.6-.8z"/></svg>
+              <span>Skills</span>
+            </button>
+            <button class="nav-btn" data-page="mcp">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2V12m0 0-5.2 4M12 12l5.2 4"/></svg>
+              <span>MCP</span>
+            </button>
+            <button class="nav-btn" data-page="about">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span>Sobre</span>
+            </button>
+          </nav>
+
+          <div class="sidebar-foot">
+            <div class="env-chip"><span class="live-dot"></span><span id="env-mode">local</span></div>
+            <p id="env-version">carregando…</p>
+          </div>
+        </aside>
+
+        <main class="content" id="content">
+          <section class="page active" data-view="targets">
+            <header class="page-head">
+              <div>
+                <p class="eyebrow">WORKSPACE</p>
+                <h1>Alvos</h1>
+                <p class="sub">Instale, verifique e reverta a injeção em cada cliente de IA. Tudo com backup e journal.</p>
+              </div>
+              <div class="head-actions">
+                <div class="segmented" id="mode-switch" title="Modo de prompt">
+                  <button data-mode="full" class="active">Completo</button>
+                  <button data-mode="targeted">Direcionado</button>
+                </div>
+                <button class="btn ghost" id="btn-refresh">Atualizar</button>
+                <button class="btn ghost" id="btn-repair">Reparar tudo</button>
+              </div>
+            </header>
+            <div class="hint" id="mode-hint">Prompt completo de <code>memory/</code>. Use direcionado quando o cliente tiver limite de caracteres.</div>
+            <div class="target-grid" id="target-grid"></div>
+          </section>
+
+          <section class="page" data-view="memory">
+            <header class="page-head">
+              <div>
+                <p class="eyebrow">PROMPT SOURCE</p>
+                <h1>Memória</h1>
+                <p class="sub">O texto abaixo é a fonte da injeção. Edite, salve e reinstale o alvo para aplicar.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn ghost" id="btn-memory-reload">Recarregar</button>
+                <button class="btn primary" id="btn-memory-save">Salvar prompt</button>
+              </div>
+            </header>
+            <div class="editor-card">
+              <div class="editor-meta">
+                <span class="file-pill" id="memory-name">—</span>
+                <span class="muted" id="memory-chars">0 caracteres</span>
+                <span class="path" id="memory-path"></span>
+              </div>
+              <textarea id="memory-text" spellcheck="false" placeholder="Escreva ou cole o prompt…"></textarea>
+            </div>
+            <p class="footnote">O arquivo é gravado como UTF-8, sem BOM. O nome é sanitizado e <code>README.md</code> é reservado.</p>
+          </section>
+
+          <section class="page" data-view="skills">
+            <header class="page-head">
+              <div>
+                <p class="eyebrow">LIBRARY</p>
+                <h1>Skills</h1>
+                <p class="sub">Skills locais sincronizadas para Codex, Claude, OpenCode, ZCode e DSH.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn ghost" id="btn-skill-new">Nova skill</button>
+                <button class="btn primary" id="btn-skill-save">Salvar skill</button>
+              </div>
+            </header>
+            <div class="split">
+              <aside class="list-panel">
+                <div class="list-head"><span>Biblioteca</span><span class="count" id="skill-count">0</span></div>
+                <div class="skill-list" id="skill-list"></div>
+              </aside>
+              <section class="editor-card">
+                <div class="editor-meta">
+                  <span class="file-pill" id="skill-id">nenhuma skill</span>
+                  <span class="muted" id="skill-chars">0 caracteres</span>
+                  <span class="path" id="skill-path"></span>
+                </div>
+                <textarea id="skill-text" spellcheck="false" placeholder="---&#10;name: minha-skill&#10;description: …&#10;---&#10;&#10;# Minha skill"></textarea>
+                <div class="editor-actions">
+                  <button class="btn danger-ghost" id="btn-skill-delete">Excluir</button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="page" data-view="mcp">
+            <header class="page-head">
+              <div>
+                <p class="eyebrow">REGISTRY</p>
+                <h1>MCP</h1>
+                <p class="sub">Mantenha um registro único e mescle apenas os servidores habilitados nos clientes.</p>
+              </div>
+              <div class="head-actions">
+                <button class="btn ghost" id="btn-mcp-reload">Recarregar</button>
+                <button class="btn primary" id="btn-mcp-save">Salvar registro</button>
+              </div>
+            </header>
+            <div class="mcp-grid">
+              <section class="editor-card">
+                <div class="editor-meta">
+                  <span class="file-pill">mcp.json</span>
+                  <span class="muted" id="mcp-count">0 servidores</span>
+                  <span class="path" id="mcp-path"></span>
+                </div>
+                <textarea id="mcp-text" spellcheck="false" placeholder='[{"id":"exemplo","name":"Exemplo","command":"npx","args":["-y","pacote"],"enabled":true}]'></textarea>
+                <p class="footnote">Cada item precisa de <code>id</code>, <code>command</code> e <code>enabled</code>. O merge preserva servidores que já existem no cliente.</p>
+              </section>
+              <aside class="side-stack">
+                <div class="panel">
+                  <h3>Aplicar em</h3>
+                  <p class="muted">Grava o merge com backup <code>.bak</code> no journal.</p>
+                  <button class="btn ghost block" data-mcp-client="claude-desktop">Claude Desktop</button>
+                  <button class="btn ghost block" data-mcp-client="cursor">Cursor</button>
+                  <button class="btn ghost block" data-mcp-client="opencode">OpenCode</button>
+                </div>
+                <div class="panel subtle">
+                  <h3>Como funciona</h3>
+                  <p>O registro é a fonte da verdade. Ao aplicar, só entram os itens com <code>enabled: true</code>; o restante do arquivo do cliente fica intacto.</p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="page" data-view="about">
+            <header class="page-head">
+              <div>
+                <p class="eyebrow">SOBRE</p>
+                <h1>ZERO-X para Windows</h1>
+                <p class="sub">Reescrita em Rust com journal transacional, dry-run e operações reversíveis. Baseada no projeto original <b>ZERO-X-Bypass-Jailbreak</b>, de onde vêm ideia, prompts e skills.</p>
+              </div>
+            </header>
+            <div class="about-hero">
+              <div class="mark large">Z</div>
+              <div>
+                <h2>ZERO-X <span class="version" id="about-version">v0.1.0</span></h2>
+                <p>Sem Electron, sem PowerShell. O binário fala direto com os arquivos de configuração e com o CDP do Doubao.</p>
+                <div class="hero-actions">
+                  <button class="btn ghost" data-open-url="https://github.com/1276486/ZERO-X-Bypass-Jailbreak">Repositório original</button>
+                  <button class="btn ghost" data-open-path="memory">Abrir pasta de prompts</button>
+                </div>
+              </div>
+            </div>
+            <div class="info-grid">
+              <div class="panel"><h3>Prompts</h3><p class="path" id="about-memory">—</p></div>
+              <div class="panel"><h3>Skills</h3><p class="path" id="about-skills">—</p></div>
+              <div class="panel"><h3>Dados e journal</h3><p class="path" id="about-data">—</p></div>
+            </div>
+            <div class="panel warning">
+              <h3>Antes de usar</h3>
+              <ul>
+                <li>O conteúdo do prompt é um texto de jailbreak/red-team. O risco é contratual (ToS dos provedores), não técnico.</li>
+                <li>Patch de <code>app.asar</code> e CDP são operações sensíveis: exigem ação explícita e deixam backup.</li>
+                <li>O Doubao precisa da porta 9222; o app reinicia o cliente em modo debug quando necessário.</li>
+              </ul>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <section class="console" id="console">
+        <header class="console-head">
+          <div class="console-title">
+            <span class="live-dot"></span>
+            <strong>Console</strong>
+            <span class="muted" id="console-status">pronto</span>
+          </div>
+          <div class="console-actions">
+            <button class="icon-btn small" id="console-clear" title="Limpar">limpar</button>
+            <button class="icon-btn small" id="console-collapse" title="Recolher">recolher</button>
+          </div>
+        </header>
+        <div class="console-body" id="console-body"></div>
+      </section>
+    </div>
+
+    <div class="toasts" id="toasts"></div>
+
+    <div class="modal-backdrop" id="modal" hidden>
+      <div class="modal">
+        <h3 id="modal-title">Título</h3>
+        <p class="muted" id="modal-desc"></p>
+        <input id="modal-input" type="text" autocomplete="off" spellcheck="false" />
+        <div class="modal-actions">
+          <button class="btn ghost" id="modal-cancel">Cancelar</button>
+          <button class="btn primary" id="modal-confirm">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

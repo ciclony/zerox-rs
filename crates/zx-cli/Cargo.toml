@@ -1,0 +1,18 @@
+[package]
+name = "zx-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "zerox"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zx-core.workspace = true
+zx-fs.workspace = true
+zx-patcher.workspace = true
+zx-targets.workspace = true

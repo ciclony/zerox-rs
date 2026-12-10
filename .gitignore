@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+*.log
+
+# Gerado pelo tauri-build a cada compilação
+crates/zx-app/gen/
