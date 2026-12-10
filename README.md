@@ -13,6 +13,28 @@ passa por um journal com pré-imagem, escrita atômica e rollback.
 Este repositório é o **primeiro corte funcional**, não o produto final. A matriz
 de status abaixo diz exatamente o que já funciona e o que falta.
 
+## Capturas de tela
+
+Tela de alvos: nove clientes, estado por card e ações que voltam ao original.
+
+![Tela de alvos no tema escuro](docs/screenshots/alvos.png)
+
+| Editor de memória | Tema claro |
+|---|---|
+| ![Editor de memória com o prompt em edição](docs/screenshots/memoria.png) | ![Tela de alvos no tema claro](docs/screenshots/alvos-claro.png) |
+
+Página Sobre — versão, caminhos de dados e o crédito ao projeto original.
+
+![Página Sobre](docs/screenshots/sobre.png)
+
+As imagens são capturas do app real, não mockups. Para gerar de novo depois de
+mexer na UI:
+
+```powershell
+cargo build --release -p zx-app
+powershell -ExecutionPolicy Bypass -File scripts\capture-screenshots.ps1
+```
+
 ## Status por alvo
 
 | Alvo | Instalar | Verificar | Desinstalar | Observação |
